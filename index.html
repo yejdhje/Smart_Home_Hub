@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Home Hub · 智慧地墊 × 智慧鎖 × 智慧家具</title>
+
+    <!-- Firebase：和 Smart Mat Simulator / Roach Crusher 使用同一個專案、同一個版本 -->
+    <!-- Firebase: same project & same SDK version as the mat simulator and the roach game -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <!-- 沒有這個檔案也能開啟，會自動進入示範模式 / the page still works without it (demo mode) -->
+    <script src="firebase-config.js"></script>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>🏠 Smart Home Hub</h1>
+        <p class="subtitle">智慧地墊 × 智慧鎖 × 智慧家具</p>
+    </div>
+    <div id="conn" class="conn is-demo" role="status" aria-live="polite">
+        <span class="conn-dot" aria-hidden="true"></span>
+        <span id="conn-text">示範模式</span>
+    </div>
+</header>
+
+<main class="layout">
+    <!-- ============ 左：家裡的「大腦」 / the house brain ============ -->
+    <div class="col-hub">
+        <section class="card">
+            <h2>門口地墊 <small>即時</small></h2>
+            <div id="matmap" class="matmap" aria-label="地墊配置"></div>
+            <p class="hint">在地墊模擬器踩踏，這裡會即時亮燈；也可以直接點這裡的地墊做測試。</p>
+        </section>
+
+        <section class="card">
+            <h2>示範情境 <small>不用開地墊模擬器也能測</small></h2>
+            <div class="demo-grid">
+                <button class="btn" data-demo="leave1">🚶 1 人出門</button>
+                <button class="btn" data-demo="leave2">👫 2 人依序出門</button>
+                <button class="btn" data-demo="enter1">🏠 1 人回家</button>
+                <button class="btn" data-demo="shoes">👟 在門口穿鞋（不應開鎖）</button>
+            </div>
+            <label class="check"><input type="checkbox" id="force-night"> 測試：強制當成夜間（夜間保護）</label>
+            <label class="check"><input type="checkbox" id="show-presses"> 在紀錄中顯示每一次踩踏</label>
+        </section>
+
+        <section class="card">
+            <h2>事件紀錄</h2>
+            <ol id="log" class="log" aria-live="polite"></ol>
+            <button class="btn btn-small" id="clear-log" type="button">清除紀錄</button>
+        </section>
+
+        <details class="card settings">
+            <summary>設定</summary>
+            <div class="settings-body">
+                <label class="check"><input type="checkbox" id="set-auto-unlock"> 偵測到準備出門時，自動開鎖</label>
+                <label class="check"><input type="checkbox" id="set-night"> 夜間保護（不自動開鎖，改通知家人）</label>
+                <div class="row">
+                    <label>夜間從 <input type="time" id="set-night-start"></label>
+                    <label>到 <input type="time" id="set-night-end"></label>
+                </div>
+                <div class="row">
+                    <label>出門後幾秒上鎖 <input type="number" id="set-relock" min="1" max="120"></label>
+                    <label>確認空屋後幾秒提醒 <input type="number" id="set-empty" min="1" max="120"></label>
+                </div>
+                <label>開始時屋內人數 <input type="number" id="set-people" min="0" max="20"></label>
+                <label class="block">地墊配置 (JSON)
+                    <textarea id="set-layout" rows="9" spellcheck="false"></textarea>
+                </label>
+                <p id="settings-msg" class="msg" role="status"></p>
+                <div class="row">
+                    <button class="btn" id="apply-settings" type="button">套用</button>
+                    <button class="btn btn-ghost" id="reset-settings" type="button">恢復預設</button>
+                </div>
+            </div>
+        </details>
+    </div>
+
+    <!-- ============ 右：家人的手機 App / the family phone ============ -->
+    <div class="col-phone">
+        <div class="phone" aria-label="家人手機 App 模擬畫面">
+            <div class="phone-status"><span id="phone-clock">9:41</span><span>Matify Home</span></div>
+            <div class="phone-screen">
+                <div id="notifs" class="notifs" aria-live="assertive"></div>
+
+                <div class="tile-row">
+                    <div class="app-card">
+                        <div class="app-label">家裡有</div>
+                        <div class="people"><span id="people-count">0</span><span class="unit">人</span></div>
+                        <div class="stepper">
+                            <button id="people-minus" type="button" aria-label="減少一人">−</button>
+                            <button id="people-plus" type="button" aria-label="增加一人">＋</button>
+                        </div>
+                    </div>
+                    <div class="app-card">
+                        <div class="app-label">大門</div>
+                        <div class="door" id="door-icon">🔒</div>
+                        <div id="door-text" class="door-text">已上鎖</div>
+                        <button class="btn btn-small" id="door-toggle" type="button">解鎖</button>
+                    </div>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-label">智慧家具</div>
+                    <ul id="devices" class="devices"></ul>
+                    <p class="hint small">勾選「常開」的家具（例如空氣清淨機）不會出現在出門提醒裡。</p>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-label">通知紀錄</div>
+                    <ul id="notif-history" class="notif-history"><li class="empty">目前沒有通知</li></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="engine.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
