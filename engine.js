@@ -55,6 +55,7 @@
         windowMs: 8000,        // 只看最近這段時間內的踩踏 / only look at recent steps
         maxGapMs: 3500,        // 連續兩步最長間隔 / max gap between two steps of the same walk
         approachDrop: 2,       // 要朝門的方向前進至少幾格 / rows travelled toward the door
+        maxStrideRows: 2,      // 一步最多跨幾排 / most rows one step can cross
         doorDepth: 2,          // 走到離門幾格以內才算「準備出門」 / within N rows of the door
         pairWindowMs: 1500,    // 保留設定相容性；實際不再用左右兩片判定人數 / retained for compatibility
         maxPeoplePerCrossing: 1, // 60×60 地墊一次通過只算 1 人 / one crossing is one person
@@ -75,12 +76,12 @@
     };
 
     const DEFAULT_DEVICES = [
-        { id: 'lamp',     name: '客廳智慧燈',     icon: '💡', on: true,  keepOn: false },
-        { id: 'tv',       name: '智慧電視',       icon: '📺', on: true,  keepOn: false },
-        { id: 'ac',       name: '智慧冷氣',       icon: '❄️', on: true,  keepOn: false },
-        { id: 'purifier', name: '空氣清淨機',     icon: '🌀', on: true,  keepOn: true  },
-        { id: 'kettle',   name: '智慧電熱水壺',   icon: '🫖', on: false, keepOn: false },
-        { id: 'strip',    name: '書桌智慧插座',   icon: '🔌', on: true,  keepOn: false }
+        { id: 'lamp',     name: 'Living room light',     icon: '💡', on: true,  keepOn: false },
+        { id: 'tv',       name: 'Smart TV',       icon: '📺', on: true,  keepOn: false },
+        { id: 'ac',       name: 'Air conditioner',       icon: '❄️', on: true,  keepOn: false },
+        { id: 'purifier', name: 'Air purifier',     icon: '🌀', on: true,  keepOn: true  },
+        { id: 'kettle',   name: 'Electric kettle',   icon: '🫖', on: false, keepOn: false },
+        { id: 'strip',    name: 'Desk smart plug',   icon: '🔌', on: true,  keepOn: false }
     ];
 
     function parseHM(str) {
@@ -289,9 +290,22 @@
             return true;
         }
 
+        // 戶外地墊離門還有幾排 (緊鄰門的那排 = 0) / outside rows between this tile and the door (0 = right by the door)
+        rowsFromDoorOutside(step) {
+            const tiles = this.cfg.layout.tiles;
+            const row = (m) => tiles[m].outsideRow || 0;
+            const rows = Object.keys(tiles).filter(k => tiles[k].zone === 'outside').map(row);
+            return Math.max(...rows) - row(step.mat);
+        }
+
         detectEnter(step) {
             const run = this.enterRun();
             if (run[0].zone !== 'outside' || step.zone !== 'inside') return false;
+            // 一步最多跨 maxStrideRows 排；從戶外直接跳到更裡面，是另一個人，不算回家
+            // Nobody crosses more than maxStrideRows rows in one step. A longer jump is a different person
+            // already inside, not someone coming home.
+            const firstIn = run.findIndex(s => s.zone === 'inside');
+            if (this.rowsFromDoorOutside(run[firstIn - 1]) + run[firstIn].depth > this.cfg.maxStrideRows) return false;
             const n = this.estimatePeople(run);
             this.track = [];
             this.intentAt = null;
