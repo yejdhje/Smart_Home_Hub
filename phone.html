@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#34697e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matify Home">
+<title>Matify Home</title>
+<!-- Live phone app. Same rules (engine.js) and same Firebase project as index.html. Read-only. -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="phone.css?v=10">
+</head>
+<body>
+<div class="stage">
+  <div class="device" id="device">
+    <main class="phone" id="phone">
+      <header class="hero">
+        <div class="bar"><span>Matify Home</span><span class="conn" id="conn" role="status"><i></i><span id="conn-text">Connecting</span></span></div>
+        <p class="status" id="status" aria-live="polite"></p>
+        <p class="sub" id="sub"></p>
+        <div id="remind-box" hidden>
+          <button class="big main" id="turn-off" type="button">Turn all off</button>
+          <button class="big later" id="later" type="button">Later</button>
+        </div>
+      </header>
+      <div class="body">
+        <div class="ctl">
+          <span>At home</span>
+          <span class="step"><button id="minus" type="button" aria-label="One person fewer">−</button><b id="count"></b><button id="plus" type="button" aria-label="One person more">+</button></span>
+          <button class="lock" id="lock" type="button"></button>
+        </div>
+        <div class="head"><h2>Devices</h2><button class="link" id="keep-mode" type="button" aria-pressed="false">Edit</button></div>
+        <p class="tip" id="keep-tip" hidden>Tap a device to set “Keep on”, so the reminder skips it. Tap × to remove it.</p>
+        <div class="devs" id="devs"></div>
+        <button class="add" id="add" type="button">+ Add device</button>
+        <h2>Activity</h2>
+        <ul class="log" id="log"></ul>
+      </div>
+      <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+        <form class="panel" id="add-form" novalidate>
+          <div class="head"><h2 id="sheet-title">Add a device</h2><button class="link" id="add-cancel" type="button">Cancel</button></div>
+          <div class="types" id="types" role="group" aria-label="Device type"></div>
+          <label for="add-name">Name</label>
+          <input id="add-name" type="text" maxlength="24" autocomplete="off" enterkeyhint="done" aria-describedby="add-error">
+          <p class="error" id="add-error" role="alert"></p>
+          <button class="big" type="submit">Add device</button>
+        </form>
+      </section>
+      <section class="alert" id="alert" role="alertdialog" aria-labelledby="alert-title" aria-describedby="alert-text" hidden>
+        <p class="when" id="alert-when"></p>
+        <p class="status" id="alert-title"></p>
+        <p class="sub" id="alert-text"></p>
+        <button class="big" id="alert-ok" type="button">Got it</button>
+      </section>
+    </main>
+    <svg class="frame" viewBox="0 0 206.3 408.2" aria-hidden="true"><path d="m174.2 2h-142.1c-15.4 0-27.9 12.5-27.9 27.9v348.3c0 15.4 12.5 27.9 27.9 27.9h142.1c15.4 0 27.9-12.5 27.9-27.9v-348.3c0-15.4-12.5-27.9-27.9-27.9zm17.7 377.8c0 9.1-7.4 16.5-16.5 16.5h-144.3c-9.1 0-16.5-7.4-16.5-16.5v-351c0-9.1 7.4-16.5 16.5-16.5h21.5v4.5c0 5.1 4.2 9.3 9.3 9.3h82.7c5.1 0 9.3-4.2 9.3-9.3v-4.5h21.4c9.1 0 16.5 7.4 16.5 16.5v351z"/><rect x="88.3" y="15.6" width="27.4" height="3.4" rx="1.7" fill="#606060"/><circle cx="126.9" cy="17.3" r="2.5" fill="#606060"/><rect x="3.1" y="1" width="200.1" height="406.2" rx="29" fill="none" stroke="#d3d9dc" stroke-width="2"/></svg>
+  </div>
+
+  <!-- Only on a computer screen. Hidden on a real phone. -->
+  <aside class="test">
+    <h1>Test without the mat</h1>
+    <p>These walk across a pretend mat on this page only. Nothing is sent to the real one.</p>
+    <button type="button" data-demo="leave">Someone leaves</button>
+    <button type="button" data-demo="enter">Someone comes home</button>
+    <button type="button" data-demo="shoes">Someone puts on shoes</button>
+    <label><input type="checkbox" id="force-night"> Pretend it’s night</label>
+    <button type="button" class="quiet" id="reset">Start over</button>
+  </aside>
+</div>
+<script src="engine.js?v=6"></script>
+<script src="phone.js?v=10"></script>
+</body>
+</html>

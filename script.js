@@ -71,7 +71,7 @@
                     if (!t) { map.appendChild(el('div')); continue; }
                     const b = el('button', 'mat-tile' + (t.zone === 'outside' ? ' is-outside' : ''), String(t.mat));
                     b.type = 'button';
-                    b.title = `${t.zone === 'outside' ? '戶外' : '室內'}地墊 ${t.mat}（點擊＝模擬踩踏）`;
+                    b.title = `${t.zone === 'outside' ? 'Outside' : 'Inside'} tile ${t.mat} (click to simulate a step)`;
                     b.addEventListener('click', () => pressDemo(t.mat));
                     tileEls[t.mat] = b;
                     map.appendChild(b);
@@ -79,7 +79,7 @@
             });
         };
         place(entries.filter(t => t.zone === 'outside'));
-        map.appendChild(el('div', 'door-line', '門 DOOR'));
+        map.appendChild(el('div', 'door-line', 'DOOR'));
         place(entries.filter(t => t.zone === 'inside'));
     }
     function flashTile(mat) {
@@ -93,27 +93,27 @@
     // ---------------------------------------------------------------
     // 事件紀錄 / log
     // ---------------------------------------------------------------
-    const REASON_UNLOCK = { auto: '🔓 偵測到準備出門，已自動開鎖', manual: '🔓 手動開鎖' };
-    const REASON_LOCK = { 'after-exit': '🔒 已出門，自動上鎖', timeout: '🔒 逾時沒人出門，自動重新上鎖', manual: '🔒 手動上鎖' };
+    const REASON_UNLOCK = { auto: '🔓 Someone is leaving: door unlocked automatically', manual: '🔓 Unlocked by hand' };
+    const REASON_LOCK = { 'after-exit': '🔒 They left: door locked automatically', timeout: '🔒 Nobody went out: door locked again', manual: '🔒 Locked by hand' };
     function formatLog(code, d) {
         switch (code) {
-            case 'intent': return `🚶 偵測到 ${d.people} 人走向大門（往門前進 ${d.from - d.to} 格）→ 準備出門`;
-            case 'unlock': return REASON_UNLOCK[d.reason] || '🔓 已開鎖';
-            case 'lock': return REASON_LOCK[d.reason] || '🔒 已上鎖';
-            case 'night-guard': return '🌙 夜間保護：不自動開鎖，已通知家人手機';
-            case 'auto-unlock-off': return '偵測到準備出門，但「自動開鎖」已關閉，只做記錄';
-            case 'exit': return `🚪 ${d.people} 人出門，屋內剩 ${d.left} 人` + (d.night ? '（夜間）' : '');
-            case 'enter': return `🏠 ${d.people} 人回家，屋內共 ${d.total} 人`;
+            case 'intent': return `🚶 ${d.people} person walking to the door (${d.from - d.to} rows closer) → about to leave`;
+            case 'unlock': return REASON_UNLOCK[d.reason] || '🔓 Unlocked';
+            case 'lock': return REASON_LOCK[d.reason] || '🔒 Locked';
+            case 'night-guard': return '🌙 Night Guard: door stays locked, family app alerted';
+            case 'auto-unlock-off': return 'Someone is about to leave, but auto-unlock is off';
+            case 'exit': return `🚪 ${d.people} person left, ${d.left} still home` + (d.night ? ' (night)' : '');
+            case 'enter': return `🏠 ${d.people} person came home, ${d.total} home now`;
             case 'people-set': return d.reason === 'presence'
-                ? `屋內有人走動 → 人數自動校正為 ${d.to} 人`
-                : `人數由 ${d.from} 人改為 ${d.to} 人（手動）`;
-            case 'empty-wait': return `屋內人數為 0，${Math.round(d.ms / 1000)} 秒後確認並提醒`;
-            case 'reminder': return `📱 已通知家人手機：${d.count} 個智慧家具還開著`;
-            case 'reminder-none': return '屋內沒人，但沒有需要關閉的智慧家具，不發提醒';
-            case 'reminder-cancel': return '有人回家，已取消提醒';
-            case 'reminder-snooze': return `家人按了「稍後」，${Math.round(d.ms / 1000)} 秒後再提醒`;
-            case 'devices-off': return `🔌 已關閉：${d.ids.map(deviceName).join('、')}`;
-            case 'unknown-mat': return `收到未知的地墊編號 ${d.matNumber}（請檢查地墊配置）`;
+                ? `Steps inside → count corrected to ${d.to}`
+                : `Count changed by hand from ${d.from} to ${d.to}`;
+            case 'empty-wait': return `Nobody home, checking again in ${Math.round(d.ms / 1000)} seconds`;
+            case 'reminder': return `📱 Family app reminded: ${d.count} devices still on`;
+            case 'reminder-none': return 'Nobody home and nothing to turn off, no reminder';
+            case 'reminder-cancel': return 'Someone came home, reminder cancelled';
+            case 'reminder-snooze': return `“Later” pressed, reminding again in ${Math.round(d.ms / 1000)} seconds`;
+            case 'devices-off': return `🔌 Turned off: ${d.ids.map(deviceName).join(', ')}`;
+            case 'unknown-mat': return `Unknown tile number ${d.matNumber} (check the mat layout)`;
             default: return code;
         }
     }
@@ -130,17 +130,17 @@
     function resetLogPlaceholder() {
         const ul = $('log');
         ul.textContent = '';
-        ul.appendChild(el('li', 'empty', '等待地墊事件…'));
+        ul.appendChild(el('li', 'empty', 'Waiting for steps…'));
     }
 
     // ---------------------------------------------------------------
     // 手機 App / phone UI
     // ---------------------------------------------------------------
-    function renderPeople() { $('people-count').textContent = String(hub.people); }
+    function renderPeople() { $('people-count').textContent = String(hub.people); $('people-unit').textContent = hub.people === 1 ? 'person' : 'people'; }
     function renderDoor() {
         $('door-icon').textContent = hub.doorLocked ? '🔒' : '🔓';
-        $('door-text').textContent = hub.doorLocked ? '已上鎖' : '已解鎖';
-        $('door-toggle').textContent = hub.doorLocked ? '解鎖' : '上鎖';
+        $('door-text').textContent = hub.doorLocked ? 'Locked' : 'Unlocked';
+        $('door-toggle').textContent = hub.doorLocked ? 'Unlock' : 'Lock';
     }
     function renderDevices() {
         const ul = $('devices');
@@ -152,11 +152,11 @@
             const keep = el('label', 'dev-keep');
             const kc = el('input'); kc.type = 'checkbox'; kc.checked = d.keepOn;
             kc.addEventListener('change', () => hub.setKeepOn(d.id, kc.checked));
-            keep.appendChild(kc); keep.appendChild(document.createTextNode('常開'));
+            keep.appendChild(kc); keep.appendChild(document.createTextNode('Keep on'));
             li.appendChild(keep);
             const sw = el('label', 'switch');
             const input = el('input'); input.type = 'checkbox'; input.checked = d.on;
-            input.setAttribute('aria-label', d.name + ' 電源');
+            input.setAttribute('aria-label', d.name + ' power');
             input.addEventListener('change', () => hub.setDevice(d.id, input.checked));
             sw.appendChild(input); sw.appendChild(el('span'));
             li.appendChild(sw);
@@ -181,7 +181,7 @@
         const n = el('div', 'notif ' + (kind || ''));
         if (id) n.dataset.id = id;
         if (dismissible) {
-            const x = el('button', 'notif-close', '✕'); x.type = 'button'; x.setAttribute('aria-label', '關閉通知');
+            const x = el('button', 'notif-close', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close notification');
             x.addEventListener('click', () => n.remove());
             n.appendChild(x);
         }
@@ -216,7 +216,7 @@
             const empty = ul.querySelector('.empty'); if (empty) empty.remove();
             const li = el('li', 'press');
             li.appendChild(el('time', '', clock(s.t)));
-            li.appendChild(el('span', '', `踩踏 地墊 ${s.mat}（${s.zone === 'outside' ? '戶外' : '室內第 ' + s.depth + ' 排'}）`));
+            li.appendChild(el('span', '', `Step on tile ${s.mat} (${s.zone === 'outside' ? 'outside' : 'inside row ' + s.depth})`));
             ul.appendChild(li); ul.scrollTop = ul.scrollHeight;
         }
     });
@@ -226,23 +226,23 @@
     hub.on('alert', (a) => {
         if (a.kind === 'night-approach') {
             pushNotif({ id: 'night-approach', kind: 'alert', dismissible: true,
-                title: '🌙 夜間有人走向大門',
-                body: '夜間保護已啟用，大門不會自動開鎖。請確認是否有人要外出。' });
+                title: '🌙 Someone is walking to the door',
+                body: 'Night Guard is on, so the door will not unlock by itself. Please check if someone is going out.' });
         } else if (a.kind === 'night-exit') {
             pushNotif({ kind: 'alert', dismissible: true,
-                title: `🌙 夜間有 ${a.people} 人離開家裡`,
-                body: `屋內目前 ${hub.people} 人。請確認長輩是否安全。` });
+                title: `🌙 ${a.people} person left home at night`,
+                body: `People home now: ${hub.people}. Please check that your elder is safe.` });
         }
     });
     hub.on('reminder', (r) => {
         if (!r) { removeNotif('reminder'); return; }
-        const names = r.ids.map(deviceName).join('、');
+        const names = r.ids.map(deviceName).join(', ');
         pushNotif({ id: 'reminder', kind: '',
-            title: '全家都出門了',
-            body: `還有 ${r.ids.length} 個智慧家具開著：${names}。要現在關閉電源嗎？`,
+            title: 'Everyone has left home',
+            body: `Devices still on (${r.ids.length}): ${names}. Turn them off now?`,
             actions: [
-                { label: `全部關閉 (${r.ids.length})`, onClick: () => hub.confirmTurnOff() },
-                { label: '稍後', ghost: true, onClick: () => hub.snoozeReminder() }
+                { label: `Turn all off (${r.ids.length})`, onClick: () => hub.confirmTurnOff() },
+                { label: 'Later', ghost: true, onClick: () => hub.snoozeReminder() }
             ] });
     });
 
@@ -327,11 +327,11 @@
     }
     $('apply-settings').addEventListener('click', () => {
         let layout;
-        try { layout = JSON.parse($('set-layout').value); } catch (e) { return settingsMsg('地墊配置不是正確的 JSON：' + e.message, false); }
+        try { layout = JSON.parse($('set-layout').value); } catch (e) { return settingsMsg('The mat layout is not valid JSON: ' + e.message, false); }
         const problem = validateLayout(layout);
-        if (problem) return settingsMsg('地墊配置有問題：' + problem, false);
+        if (problem) return settingsMsg('Problem with the mat layout: ' + problem, false);
         const relock = Number($('set-relock').value), empty = Number($('set-empty').value);
-        if (!(relock >= 1 && empty >= 1)) return settingsMsg('秒數必須是 1 以上的數字', false);
+        if (!(relock >= 1 && empty >= 1)) return settingsMsg('Seconds must be 1 or more', false);
         const c = hub.cfg;
         c.autoUnlock = $('set-auto-unlock').checked;
         c.nightGuard = { enabled: $('set-night').checked, start: $('set-night-start').value || '22:00', end: $('set-night-end').value || '06:00' };
@@ -343,7 +343,7 @@
         hub.setPeople(c.initialPeople, 'manual');
         renderMatMap();
         saveSettings(c);
-        settingsMsg('已套用並儲存', true);
+        settingsMsg('Applied and saved', true);
     });
     $('reset-settings').addEventListener('click', () => {
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
@@ -352,7 +352,7 @@
         hub.track = [];
         hub.setPeople(d.initialPeople, 'manual');
         renderMatMap(); fillSettings();
-        settingsMsg('已恢復預設', true);
+        settingsMsg('Reset to default', true);
     });
 
     // ---------------------------------------------------------------
@@ -364,16 +364,16 @@
     }
     function connectFirebase() {
         if (typeof firebase === 'undefined' || typeof firebaseConfig === 'undefined') {
-            setConn('demo', '示範模式（未連線 Firebase）');
+            setConn('demo', 'Demo mode (not connected to Firebase)');
             return;
         }
         try {
             if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
             const db = firebase.database();
-            setConn('connecting', 'Firebase 連線中…');
+            setConn('connecting', 'Connecting to Firebase…');
             db.ref('.info/connected').on('value', (snap) => {
-                if (snap.val() === true) setConn('connected', 'Firebase 已連線 · 監聽地墊');
-                else setConn('disconnected', 'Firebase 未連線');
+                if (snap.val() === true) setConn('connected', 'Firebase connected · listening to the mat');
+                else setConn('disconnected', 'Firebase disconnected');
             });
             const ref = db.ref('mat_presses');
             // 先記住「目前最新一筆」，只處理它之後才發生的踩踏，避免重新整理頁面時把舊紀錄當成新事件
@@ -389,15 +389,15 @@
                     if (rec) hub.handlePress(rec);
                 }, (err) => {
                     console.error('mat_presses listener failed:', err);
-                    setConn('error', 'Firebase 讀取失敗（請檢查資料庫規則）');
+                    setConn('error', 'Firebase read failed (check the database rules)');
                 });
             }).catch((err) => {
                 console.error('Firebase initial read failed:', err);
-                setConn('error', 'Firebase 讀取失敗（請檢查資料庫規則）');
+                setConn('error', 'Firebase read failed (check the database rules)');
             });
         } catch (err) {
             console.error('Firebase initialization failed:', err);
-            setConn('error', 'Firebase 初始化失敗');
+            setConn('error', 'Firebase setup failed');
         }
     }
 

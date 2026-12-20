@@ -1,0 +1,115 @@
+/*
+ * One system for the whole app:
+ *   text     34 status, 16 main, 14 detail, 12 small label
+ *   spacing  8 between related things, 16 inside a section, 24 between sections and at the edges
+ *   touch    44 high controls, 52 high main buttons
+ *   corners  12 everywhere
+ */
+:root{--font:Figtree,"Segoe UI",sans-serif;--xl:34px;--m:16px;--s:14px;--xs:12px;--r:12px}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:var(--font);font-size:var(--s);line-height:24px;background:#e6eff3;color:#0b0a0a}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #f2b544;outline-offset:2px}
+
+/* computer: the phone in a frame, with test buttons beside it. Screen is 390 x 845. */
+.stage{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:56px;padding:20px}
+.device{position:relative;width:454px;height:898px;flex:none}
+.phone{position:absolute;left:32px;top:27px;width:390px;height:845px;border-radius:36px;box-shadow:0 0 0 2px #000;overflow:hidden;display:flex;flex-direction:column;z-index:0}
+.frame{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
+.test{width:300px;display:flex;flex-direction:column;gap:8px}
+.test h1{font-size:var(--m);font-weight:600}
+.test p{color:#46525b;margin-bottom:8px}
+.test button{min-height:44px;padding:0 16px;border-radius:var(--r);border:1.5px solid #2f6478;color:#2f6478;font-weight:500;text-align:left}
+.test button:hover{background:#d5e5ec}
+.test .quiet{border-color:transparent}
+.test label{display:flex;gap:8px;align-items:center;min-height:44px}
+.test input{width:20px;height:20px;accent-color:#2f6478}
+
+/* looks: day, reminder, night */
+.phone{--hero:#34697e;--heroink:#fff;--screen:#f7fdff;--ink:#0b0a0a;--soft:#555b66;--line:#d8e4ea;--on:#d3e7ef;--onink:#1f4c5e;--link:#2f6478;--btn:#2f6478;--btnink:#fff;--err:#b3261e;
+  background:var(--screen);color:var(--ink)}
+.phone.night{--hero:#132b3a;--screen:#0c1b25;--ink:#eaf3f7;--soft:#a3b7c2;--line:#233a48;--on:#23485a;--onink:#d9edf6;--link:#9fd0e4;--btn:#9fd0e4;--btnink:#0c1b25;--err:#ffb4ab}
+.phone.remind{--hero:#f2b544;--heroink:#2a1c00}
+
+/* top area */
+.hero{background:var(--hero);color:var(--heroink);padding:48px 24px 24px;transition:background-color .2s}
+.bar{display:flex;justify-content:space-between;font-weight:500}
+.conn{display:flex;align-items:center;gap:8px}
+.conn i{width:8px;height:8px;border-radius:50%;border:2px solid currentColor}
+.conn.ok i{background:currentColor}
+.status{text-wrap:balance;font-size:var(--xl);font-weight:600;line-height:40px;margin-top:24px;letter-spacing:-.01em}
+.sub{font-size:var(--m);margin-top:8px;min-height:24px}
+.big{display:block;width:100%;height:52px;border-radius:var(--r);font-size:var(--m);font-weight:600}
+#remind-box{margin-top:24px}
+.big.main{background:#2a1c00;color:#fff}
+.big.later{height:44px;margin-top:8px;margin-bottom:-8px}
+
+/* lower area */
+.body{flex:1;padding:24px;overflow-y:auto;scrollbar-width:none}
+.ctl{display:flex;align-items:center;justify-content:space-between;padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.ctl>span:first-child{font-size:var(--m);font-weight:600}
+.step{display:flex;align-items:center;gap:8px}
+.step button,.lock{height:44px;border-radius:var(--r);background:var(--on);color:var(--onink);font-weight:500}
+.step button{width:44px;font-size:var(--m)}
+.step b{font-size:var(--m);font-weight:600;min-width:20px;text-align:center}
+.lock{width:104px}
+.body h2{font-size:var(--m);font-weight:600}
+.head{display:flex;justify-content:space-between;align-items:center;height:24px}
+.link{height:44px;font-weight:500;color:var(--link)}
+.tip{color:var(--soft);margin-top:8px}
+.devs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 8px}
+.cell{position:relative;display:flex;min-width:0}
+.dev{width:100%;min-height:80px;padding:12px;text-align:left;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--soft);font-weight:500;display:flex;flex-direction:column;justify-content:flex-start;gap:12px}
+.dev .top{display:flex;justify-content:space-between;align-items:center}
+.dev svg{width:24px;height:24px;margin-left:-3px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dev .state{font-size:var(--xs)}
+.dev .name{line-height:20px;overflow-wrap:anywhere}
+.dev.on{background:var(--on);box-shadow:none;color:var(--onink)}
+.devs.keeping .dev{box-shadow:inset 0 0 0 1.5px var(--line)}
+.devs.keeping .dev.keep{box-shadow:inset 0 0 0 2.5px var(--link)}
+.devs.keeping .top{padding-right:28px}
+.remove{display:none;position:absolute;top:2px;right:0;width:44px;height:44px;font-size:22px;color:var(--link)}
+.devs.keeping .remove{display:block}
+.add{display:block;width:100%;height:44px;margin-bottom:24px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--link);font-weight:500}
+
+/* add a device: panel from the bottom */
+.sheet{position:absolute;inset:0;z-index:1;background:rgba(5,15,22,.55);display:flex;align-items:flex-end}
+.panel{width:100%;max-height:100%;overflow-y:auto;background:var(--screen);border-radius:24px 24px 0 0;padding:24px 24px 32px}
+.panel h2{font-size:var(--m);font-weight:600}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 24px}
+.types button{height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--soft);font-weight:500}
+.types svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.types [aria-pressed=true]{background:var(--on);color:var(--onink);box-shadow:inset 0 0 0 2.5px var(--link)}
+.panel label{font-weight:500}
+.panel input{display:block;width:100%;height:52px;margin-top:8px;padding:0 16px;border:1.5px solid var(--soft);border-radius:var(--r);background:none;color:var(--ink);font:500 var(--m) var(--font)}
+.error{min-height:24px;color:var(--err)}
+.panel .big{background:var(--btn);color:var(--btnink)}
+.log{list-style:none;padding:0;margin-top:8px}
+.log li{display:flex;gap:16px;padding:4px 0}
+.log time{color:var(--soft);font-variant-numeric:tabular-nums;width:40px;flex:none}
+.log .none{color:var(--soft)}
+
+/* night alert */
+.alert{position:absolute;inset:0;z-index:2;background:#b3261e;color:#fff;padding:48px 24px 32px;display:flex;flex-direction:column;overflow-y:auto}
+.alert .when{font-size:var(--m);font-weight:500;margin-top:48px}
+.alert .status{margin-top:8px}
+.alert .sub{margin-top:16px;margin-bottom:24px}
+.alert .big{background:#fff;color:#8f1c15;margin-top:auto;flex:none}
+
+/* a real phone: no frame, fills the screen */
+@media (max-width:600px),(max-height:500px){
+  .stage{display:block;padding:0;min-height:0}
+  .frame,.test{display:none}
+  .device{width:auto;height:auto;zoom:1!important}
+  .phone{position:relative;left:0;top:0;width:auto;height:auto;min-height:100vh;min-height:100dvh;border-radius:0;box-shadow:none;overflow:visible}
+  .hero{padding-top:calc(16px + env(safe-area-inset-top))}
+  .body{overflow:visible;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .sheet{position:fixed}
+  .panel{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .alert{position:fixed;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+/* narrow phones: tighter edges, same text sizes */
+@media (max-width:375px){.hero,.body,.alert,.panel{padding-left:16px;padding-right:16px}.lock{width:96px}}
+@media (max-width:330px){:root{--xl:30px}.step{gap:4px}.lock{width:88px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
